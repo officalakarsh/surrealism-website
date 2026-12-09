@@ -1,0 +1,127 @@
+# Somnia Pets: Surreal Pet Art Commission Store
+
+> "Somnia Pets" is a placeholder brand. Change it in `src/config/site.ts`.
+
+A premium, dark, surreal-themed store where customers commission AI-assisted
+surreal portraits of their pets. The owner creates the artwork, the customer
+approves a watermarked preview, and a print-on-demand partner (Prodigi) prints,
+frames and ships it. No inventory is held.
+
+The full product brief is in [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
+
+## Stack
+
+| Concern         | Choice                                                          |
+| --------------- | --------------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
+| Styling         | Tailwind CSS v4, design tokens in `src/styles/tokens.css`       |
+| Fonts           | Cormorant Garamond (display) and Inter (body) via `next/font`   |
+| Database        | Supabase Postgres, Prisma 7 (`@prisma/adapter-pg`)              |
+| Storage         | Cloudflare R2 (private and public buckets, signed URLs)         |
+| Payments        | Stripe Checkout and webhooks                                    |
+| Email           | Resend                                                          |
+| Admin auth      | Auth.js, email and password (bcrypt)                            |
+| Fulfillment     | Prodigi (sandbox first), behind a provider interface            |
+| Tests           | Vitest                                                          |
+| Hosting/monitor | Vercel and Sentry                                               |
+
+## Getting started
+
+Requirements: Node 20.19 or newer (developed on Node 24) and npm.
+
+```bash
+npm install                 # also runs `prisma generate`
+cp .env.example .env        # then fill in DATABASE_URL and DIRECT_URL at least
+npm run db:deploy           # apply migrations to your Supabase database
+npm run db:seed             # owner account, 6 styles, placeholder products
+npm run dev                 # http://localhost:3000
+```
+
+### Supabase connection strings
+
+In the Supabase dashboard, open **Project Settings → Database → Connection string**:
+
+- `DATABASE_URL`: **Transaction pooler** (port `6543`) with `?pgbouncer=true` appended. The app uses this at runtime.
+- `DIRECT_URL`: **Session pooler or direct connection** (port `5432`). The Prisma CLI uses this for migrations and seeding.
+
+### No Supabase yet? Use a local database
+
+```bash
+npx prisma dev --detach --name somnia   # prints a postgres:// URL
+# put that URL in DATABASE_URL and DIRECT_URL in .env, then:
+npm run db:migrate
+npm run db:seed
+```
+
+## Scripts
+
+| Script               | What it does                                     |
+| -------------------- | ------------------------------------------------ |
+| `npm run dev`        | Dev server                                       |
+| `npm run build`      | Production build                                 |
+| `npm test`           | Unit tests (Vitest)                              |
+| `npm run typecheck`  | Generate Next route types, then `tsc --noEmit`   |
+| `npm run lint`       | ESLint                                           |
+| `npm run format`     | Prettier (sorts Tailwind classes)                |
+| `npm run db:migrate` | Create and apply a migration in development      |
+| `npm run db:deploy`  | Apply pending migrations (production / CI)       |
+| `npm run db:seed`    | Seed admin, styles and products (safe to re-run) |
+| `npm run db:studio`  | Prisma Studio                                    |
+
+## Project structure
+
+```
+prisma/
+  schema.prisma        data model (orders, artworks, products, ...)
+  migrations/          SQL migrations
+  seed.ts              seed data
+src/
+  app/                 routes (App Router)
+    styleguide/        internal design-system reference (noindex)
+  components/
+    ui/                Button, Container, SectionHeading, Frame
+    effects/           GrainOverlay (more dreamlike effects in Phase 2)
+  config/site.ts       brand name, currency, business rules
+  lib/
+    db.ts              Prisma client (server only)
+    env.ts             validated environment and requireEnv()
+    pricing.ts         price = printer cost + creative fee, coupons, margin
+    order-status.ts    order state machine and revision allowance
+    money.ts           currency formatting
+  styles/
+    tokens.css         design tokens (source of truth for styling)
+    tokens.ts          JS mirror of the tokens for motion and canvas code
+  generated/prisma/    generated Prisma client (gitignored)
+```
+
+## Key conventions
+
+- **Money** is always integer minor units (cents) plus a currency code.
+- **Files** are stored as bucket keys, never as public URLs. Customer photos,
+  drafts and print files live in the private R2 bucket and are served only
+  through short-lived signed URLs.
+- **Order status** changes must go through `assertTransition()` in
+  `src/lib/order-status.ts`.
+- **Secrets** live only in `.env`. Every new variable is added to
+  `.env.example` too.
+- **Design tokens**: add or change colours in `tokens.css` _and_ `tokens.ts`.
+  `tokens.test.ts` fails if the two drift apart.
+- **Reduced motion**: CSS animations are disabled globally under
+  `prefers-reduced-motion`. JS animations must check `useReducedMotion()`.
+
+## Build phases
+
+1. **Setup** ✅ scaffold, tokens, Prisma schema, env, README
+2. Public site: home, gallery, styles, static pages, animations
+3. Order wizard: uploads, product selection, pricing, Stripe, emails
+4. Admin: auth, order pipeline, artwork upload, preview and revision emails
+5. Fulfillment: Prodigi sandbox, tracking webhook, SKU mapping
+6. Optional AI generation: prompt templates, image API, upscaling
+7. Polish: SEO, analytics, legal pages, Sentry, tests, Vercel deployment
+
+## Known placeholders
+
+- Brand name `Somnia Pets` and order prefix `SOM` (`src/config/site.ts`).
+- Seeded products use `PLACEHOLDER-*` SKUs and made-up costs. Phase 5
+  replaces them with real Prodigi sandbox SKUs and quotes.
+- Paid revision fee (`$15`) and creation time (2-4 days) in `businessRules`.

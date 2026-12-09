@@ -1,0 +1,502 @@
+// =============================================================================
+// Surreal Pet Art Commission Store: database schema
+//
+// Conventions
+// - Money is stored as integer minor units (cents) plus an ISO currency code.
+// - Files are never stored as URLs. We store bucket object keys and build
+//   signed URLs at request time, so originals and print files stay private.
+// - Order rows snapshot prices and the shipping address at checkout time, so
+//   later product or price edits never change historic orders.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// Enums
+// -----------------------------------------------------------------------------
+
+/// Order lifecycle. The main pipeline is
+/// PAID -> IN_CREATION -> PREVIEW_SENT -> (REVISION -> PREVIEW_SENT)* -> APPROVED
+///      -> PRINTING -> SHIPPED -> DELIVERED.
+/// PENDING_PAYMENT covers the time between creating the order and Stripe
+/// confirming payment. CANCELLED and REFUNDED are terminal side exits.
+/// Allowed transitions are enforced in src/lib/order-status.ts.
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  IN_CREATION
+  PREVIEW_SENT
+  REVISION
+  APPROVED
+  PRINTING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PetType {
+  DOG
+  CAT
+  RABBIT
+  BIRD
+  HORSE
+  REPTILE
+  OTHER
+}
+
+enum ProductType {
+  FRAMED_PRINT
+  CANVAS
+}
+
+/// Print-on-demand partners. All are reached through one provider interface.
+enum FulfillmentProvider {
+  PRODIGI
+  GELATO
+  PRINTFUL
+}
+
+enum ArtworkKind {
+  /// Work-in-progress image shown to the customer (as a watermarked preview).
+  DRAFT
+  /// Approved, upscaled, print-ready file (300 DPI at the chosen size).
+  FINAL
+}
+
+enum ArtworkSource {
+  MANUAL_UPLOAD
+  AI_GENERATED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentPurpose {
+  ORDER
+  /// Paid revision after the free revisions are used up.
+  REVISION_FEE
+  /// Reprint charge, if one is ever needed. Damaged items are reprinted free.
+  REPRINT
+}
+
+enum ShipmentStatus {
+  PENDING
+  IN_TRANSIT
+  DELIVERED
+  RETURNED
+  LOST
+}
+
+enum RevisionStatus {
+  /// Paid revision waiting for its payment to clear.
+  AWAITING_PAYMENT
+  REQUESTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum CouponType {
+  /// value is a percentage, 1-100
+  PERCENT
+  /// value is an amount in minor units, in the coupon's currency
+  FIXED_AMOUNT
+}
+
+enum WebhookSource {
+  STRIPE
+  PRODIGI
+  GELATO
+  PRINTFUL
+}
+
+// -----------------------------------------------------------------------------
+// People
+// -----------------------------------------------------------------------------
+
+/// The store owner (and any future staff). Logs in to /admin with Auth.js
+/// email and password authentication.
+model Admin {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String?
+  /// bcrypt hash. Never store or log the plain password.
+  passwordHash String
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// Customers have no account. They reach their order through a magic link.
+/// The row exists so repeat buyers and reviews can be linked together.
+model Customer {
+  id             String   @id @default(cuid())
+  /// Stored lowercased.
+  email          String   @unique
+  name           String?
+  phone          String?
+  /// Opt-in for marketing email; separate from transactional mail.
+  marketingOptIn Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  orders  Order[]
+  reviews Review[]
+}
+
+// -----------------------------------------------------------------------------
+// Catalogue
+// -----------------------------------------------------------------------------
+
+/// Art styles (Dreamscape, Cosmic, Melting Clocks, ...). Editable from the admin.
+model Style {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  tagline        String?
+  description    String   @db.Text
+  /// Public-bucket object key for the style's cover image.
+  coverImageKey  String?
+  /// Prompt template for the optional AI module (phase 6). Placeholders such as
+  /// {petType}, {petName} and {notes} are filled in at generation time.
+  promptTemplate String?  @db.Text
+  negativePrompt String?  @db.Text
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  orders       Order[]
+  galleryItems GalleryItem[]
+}
+
+/// A sellable variant: one product type, size and frame colour mapped to one
+/// provider SKU. The selling price is costCents + creativeFeeCents (see
+/// src/lib/pricing.ts), so changing the printer's cost or the fee updates it.
+model Product {
+  id                 String              @id @default(cuid())
+  type               ProductType
+  /// Human label, e.g. "12 x 16 in".
+  sizeLabel          String
+  widthMm            Int
+  heightMm           Int
+  /// null for canvas or unframed products.
+  frameColor         String?
+  provider           FulfillmentProvider @default(PRODIGI)
+  providerSku        String
+  /// Provider-specific attributes (e.g. Prodigi "color", "wrap"), sent as-is.
+  providerAttributes Json?
+  currency           String              @default("USD")
+  /// What the printer charges us for the item, excluding shipping.
+  costCents          Int
+  /// Our creative fee, added on top of cost.
+  creativeFeeCents   Int
+  /// Typical production days at the printer (used for delivery estimates).
+  productionDays     Int                 @default(3)
+  active             Boolean             @default(true)
+  sortOrder          Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  orders Order[]
+
+  @@unique([provider, providerSku, frameColor])
+  @@index([active, type])
+}
+
+model Coupon {
+  id               String     @id @default(cuid())
+  /// Stored uppercased.
+  code             String     @unique
+  type             CouponType
+  value            Int
+  currency         String     @default("USD")
+  minSubtotalCents Int?
+  maxRedemptions   Int?
+  redemptionCount  Int        @default(0)
+  startsAt         DateTime?
+  expiresAt        DateTime?
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  orders Order[]
+}
+
+/// Public gallery entries. They can come from a customer order (only with the
+/// customer's gallery consent) or be uploaded directly by the owner.
+model GalleryItem {
+  id             String   @id @default(cuid())
+  title          String
+  petType        PetType
+  petName        String?
+  styleId        String?
+  style          Style?   @relation(fields: [styleId], references: [id], onDelete: SetNull)
+  /// Public-bucket keys. The "before" photo is optional and used by the slider.
+  imageKey       String
+  beforeImageKey String?
+  /// Source order, if any.
+  orderId        String?  @unique
+  order          Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  featured       Boolean  @default(false)
+  published      Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([published, petType])
+}
+
+// -----------------------------------------------------------------------------
+// Orders
+// -----------------------------------------------------------------------------
+
+model Order {
+  id          String      @id @default(cuid())
+  /// Short human-friendly reference shown to customers, e.g. "SPA-7K3F9Q".
+  orderNumber String      @unique
+  status      OrderStatus @default(PENDING_PAYMENT)
+
+  /// SHA-256 hash of the magic-link token. The raw token is only in the email.
+  accessTokenHash String @unique
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  // --- Commission brief ---
+  petType        PetType
+  petName        String
+  styleId        String
+  style          Style   @relation(fields: [styleId], references: [id], onDelete: Restrict)
+  notes          String? @db.Text
+  /// Customer allowed the artwork to appear in the public gallery.
+  galleryConsent Boolean @default(false)
+
+  // --- Product and price snapshot (minor units) ---
+  productId          String
+  product            Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  currency           String  @default("USD")
+  productCostCents   Int
+  creativeFeeCents   Int
+  shippingCostCents  Int     @default(0)
+  shippingPriceCents Int     @default(0)
+  discountCents      Int     @default(0)
+  taxCents           Int     @default(0)
+  totalCents         Int
+
+  couponId String?
+  coupon   Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+
+  // --- Shipping address snapshot ---
+  shipName        String
+  shipLine1       String
+  shipLine2       String?
+  shipCity        String
+  shipState       String?
+  shipPostalCode  String
+  /// ISO 3166-1 alpha-2
+  shipCountryCode String
+  shipPhone       String?
+
+  // --- Stripe ---
+  stripeCheckoutSessionId String? @unique
+
+  // --- Fulfillment ---
+  provider        FulfillmentProvider @default(PRODIGI)
+  providerOrderId String?             @unique
+  /// Latest raw status string from the provider, for debugging.
+  providerStatus  String?
+
+  // --- Revisions ---
+  /// Number of revisions requested so far (the first 2 are free).
+  revisionCount Int @default(0)
+
+  // --- Timeline ---
+  paidAt              DateTime?
+  previewSentAt       DateTime?
+  approvedAt          DateTime?
+  sentToPrinterAt     DateTime?
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  cancelledAt         DateTime?
+  /// Estimate shown to the customer: creation + production + shipping time.
+  estimatedDeliveryAt DateTime?
+
+  /// Private notes from the owner, never shown to the customer.
+  internalNotes String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  photos      OrderPhoto[]
+  artworks    Artwork[]
+  payments    Payment[]
+  shipments   Shipment[]
+  revisions   Revision[]
+  review      Review?
+  galleryItem GalleryItem?
+
+  @@index([status, createdAt])
+  @@index([customerId])
+}
+
+/// Customer-uploaded reference photo (private bucket).
+model OrderPhoto {
+  id               String   @id @default(cuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  storageKey       String   @unique
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  widthPx          Int
+  heightPx         Int
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([orderId])
+}
+
+/// One version of the artwork for an order: drafts and the final print file.
+model Artwork {
+  id      String        @id @default(cuid())
+  orderId String
+  order   Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind    ArtworkKind
+  /// 1, 2, 3, ... per (order, kind).
+  version Int
+  source  ArtworkSource @default(MANUAL_UPLOAD)
+
+  /// Private-bucket key of the unwatermarked file.
+  storageKey   String  @unique
+  /// Private-bucket key of the watermarked preview (drafts only).
+  previewKey   String? @unique
+  mimeType     String
+  widthPx      Int
+  heightPx     Int
+  sizeBytes    Int
+  /// Effective DPI at the ordered print size (checked for FINAL files).
+  effectiveDpi Int?
+
+  // --- AI generation metadata (phase 6) ---
+  aiModel  String?
+  aiPrompt String? @db.Text
+  aiSeed   String?
+
+  createdAt DateTime @default(now())
+
+  revision Revision? @relation("RevisionResult")
+
+  @@unique([orderId, kind, version])
+  @@index([orderId])
+}
+
+model Payment {
+  id                      String         @id @default(cuid())
+  orderId                 String
+  order                   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  purpose                 PaymentPurpose @default(ORDER)
+  status                  PaymentStatus  @default(PENDING)
+  amountCents             Int
+  refundedCents           Int            @default(0)
+  currency                String         @default("USD")
+  stripeCheckoutSessionId String?        @unique
+  stripePaymentIntentId   String?        @unique
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  revision Revision?
+
+  @@index([orderId])
+}
+
+model Shipment {
+  id                 String              @id @default(cuid())
+  orderId            String
+  order              Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider           FulfillmentProvider
+  /// The provider's ID for this shipment, used to match tracking webhooks.
+  providerShipmentId String?             @unique
+  status             ShipmentStatus      @default(PENDING)
+  carrier            String?
+  trackingNumber     String?
+  trackingUrl        String?
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  /// True when this is a free reprint of a damaged item.
+  isReprint          Boolean             @default(false)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([orderId])
+}
+
+/// A revision requested by the customer after seeing a preview.
+model Revision {
+  id              String         @id @default(cuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// 1-based revision number for this order.
+  number          Int
+  status          RevisionStatus @default(REQUESTED)
+  customerNotes   String         @db.Text
+  /// Free revisions are the first 2; later ones need a payment.
+  isPaid          Boolean        @default(false)
+  paymentId       String?        @unique
+  payment         Payment?       @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  /// The draft produced in response to this revision.
+  resultArtworkId String?        @unique
+  resultArtwork   Artwork?       @relation("RevisionResult", fields: [resultArtworkId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  completedAt     DateTime?
+
+  @@unique([orderId, number])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// 1-5
+  rating      Int
+  body        String   @db.Text
+  /// Name shown publicly, e.g. "Maya R."
+  displayName String
+  /// Shown only after the owner approves it.
+  published   Boolean  @default(false)
+  featured    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published])
+}
+
+// -----------------------------------------------------------------------------
+// Infrastructure
+// -----------------------------------------------------------------------------
+
+/// Records processed webhook event IDs so retries from Stripe or the printer are
+/// handled exactly once.
+model WebhookEvent {
+  id         String        @id @default(cuid())
+  source     WebhookSource
+  eventId    String
+  type       String
+  receivedAt DateTime      @default(now())
+
+  @@unique([source, eventId])
+}

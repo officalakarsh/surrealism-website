@@ -1,0 +1,95 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* ---------------------------------------------------------------------------
+ * Base layer: dark surreal canvas
+ * ------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background-color: var(--color-ink-950);
+    color: var(--color-cream-100);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background:
+      radial-gradient(1200px 800px at 15% -10%, rgb(108 69 216 / 0.18), transparent 60%),
+      radial-gradient(900px 700px at 100% 10%, rgb(38 182 166 / 0.1), transparent 60%),
+      var(--color-ink-950);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--color-cream-50);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-gold-400);
+    color: var(--color-ink-950);
+  }
+
+  /* Visible, on-brand focus ring for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Reusable utilities
+ * ------------------------------------------------------------------------- */
+
+/* Iridescent gold-violet-teal text, used sparingly on key words. */
+@utility text-iridescent {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-gold-300) 0%,
+    var(--color-violet-300) 35%,
+    var(--color-teal-300) 65%,
+    var(--color-gold-300) 100%
+  );
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Thin gold hairline border, the gallery-frame motif. */
+@utility border-hairline {
+  border: 1px solid rgb(226 189 101 / 0.25);
+}
+
+/* ---------------------------------------------------------------------------
+ * Reduced motion: stop decorative animation everywhere.
+ * JS-driven motion must also check useReducedMotion().
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

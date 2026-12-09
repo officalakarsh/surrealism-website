@@ -1,0 +1,115 @@
+/*
+ * DESIGN TOKENS: premium surreal theme.
+ *
+ * This file is the source of truth for the visual system. Tailwind v4 turns
+ * every --color-*, --font-*, --ease-* ... variable in @theme into utilities
+ * (bg-ink-950, text-gold-400, font-display, ease-dream, ...).
+ * src/styles/tokens.ts mirrors the colour and motion values for JavaScript.
+ * tokens.test.ts fails if the two files drift apart.
+ */
+
+@theme {
+  /* Reset Tailwind's default palette so only brand colours exist. */
+  --color-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-black: #000000;
+  --color-white: #ffffff;
+
+  /* Ink: midnight backgrounds and surfaces */
+  --color-ink-950: #07060b;
+  --color-ink-900: #0d0b14;
+  --color-ink-800: #15121f;
+  --color-ink-700: #1f1b2c;
+  --color-ink-600: #2c2740;
+  --color-ink-500: #3d3756;
+
+  /* Cream: warm off-white text */
+  --color-cream-50: #fbf8f1;
+  --color-cream-100: #f3ede0;
+  --color-cream-200: #e4dccb;
+  --color-cream-300: #cfc5b0;
+  --color-cream-400: #aca28e;
+
+  /* Gold: primary accent (CTAs, highlights, frames) */
+  --color-gold-200: #f6e7bd;
+  --color-gold-300: #eed592;
+  --color-gold-400: #e2bd65;
+  --color-gold-500: #cfa243;
+  --color-gold-600: #a97f2c;
+  --color-gold-700: #7d5c1f;
+
+  /* Violet: iridescent accent */
+  --color-violet-300: #cdbcff;
+  --color-violet-400: #ab90ff;
+  --color-violet-500: #8c66f6;
+  --color-violet-600: #6c45d8;
+  --color-violet-700: #4c2ea3;
+
+  /* Teal: iridescent accent */
+  --color-teal-300: #94f1e5;
+  --color-teal-400: #55d9c9;
+  --color-teal-500: #26b6a6;
+  --color-teal-600: #198a7e;
+
+  /* Feedback */
+  --color-success: #5fd49a;
+  --color-warning: #f2c14e;
+  --color-danger: #ff7a85;
+
+  /* Typography scale (fluid display sizes) */
+  --text-display-xl: clamp(3rem, 2rem + 5vw, 7rem);
+  --text-display-xl--line-height: 0.95;
+  --text-display-lg: clamp(2.5rem, 1.8rem + 3.5vw, 5rem);
+  --text-display-lg--line-height: 1;
+  --text-display-md: clamp(2rem, 1.6rem + 2vw, 3.5rem);
+  --text-display-md--line-height: 1.05;
+  --text-display-sm: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
+  --text-display-sm--line-height: 1.15;
+
+  --tracking-eyebrow: 0.28em;
+
+  /* Radii: mostly sharp, gallery-like */
+  --radius-frame: 2px;
+  --radius-card: 6px;
+  --radius-pill: 999px;
+
+  /* Shadows and glows */
+  --shadow-frame: 0 30px 60px -20px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(226 189 101 / 0.25);
+  --shadow-glow-gold: 0 0 40px -6px rgb(226 189 101 / 0.55);
+  --shadow-glow-violet: 0 0 60px -10px rgb(140 102 246 / 0.6);
+
+  /* Motion: slow, dreamlike easing */
+  --ease-dream: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-melt: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 200ms;
+  --duration-base: 450ms;
+  --duration-slow: 900ms;
+  --duration-drift: 8s;
+
+  --animate-float: float var(--duration-drift) var(--ease-melt) infinite;
+  --animate-shimmer: shimmer 6s linear infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(-0.4deg);
+    }
+    50% {
+      transform: translate3d(0, -14px, 0) rotate(0.4deg);
+    }
+  }
+
+  @keyframes shimmer {
+    to {
+      background-position: 200% center;
+    }
+  }
+}
+
+/* Fonts come from next/font (see src/app/fonts.ts), so map them inline. */
+@theme inline {
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+}
