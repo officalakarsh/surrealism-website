@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 /** Internal reference page that shows every token and base component. */
 export default function StyleguidePage() {
   return (
-    <main id="main" className="py-20">
+    <div className="pt-32 pb-20">
       <Container className="flex flex-col gap-20">
         <SectionHeading
           as="h1"
@@ -92,6 +92,6 @@ export default function StyleguidePage() {
           </div>
         </section>
       </Container>
-    </main>
+    </div>
   );
 }

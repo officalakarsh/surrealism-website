@@ -164,10 +164,61 @@ async function seedProducts() {
   console.log(`✓ products (${created} created, ${PRODUCTS.length - created} already present)`);
 }
 
+/**
+ * SAMPLE gallery entries rendered with generated placeholder art
+ * ("placeholder:" keys). Only seeded when the gallery is empty; delete or
+ * unpublish them in the admin once real commissions are added.
+ */
+const SAMPLE_GALLERY: {
+  title: string;
+  petType: "DOG" | "CAT";
+  style: string;
+  featured: boolean;
+}[] = [
+  { title: "Sample · Moonlit dreamer", petType: "DOG", style: "dreamscape", featured: true },
+  { title: "Sample · Stardust", petType: "CAT", style: "cosmic", featured: true },
+  { title: "Sample · Hour of gold", petType: "DOG", style: "melting-clocks", featured: true },
+  { title: "Sample · Her Majesty", petType: "CAT", style: "royal-surreal", featured: true },
+  { title: "Sample · Deep blue", petType: "DOG", style: "underwater", featured: true },
+  { title: "Sample · In bloom", petType: "CAT", style: "floral-fantasy", featured: true },
+  { title: "Sample · Cloud walker", petType: "CAT", style: "dreamscape", featured: false },
+  { title: "Sample · Nebula pup", petType: "DOG", style: "cosmic", featured: false },
+  { title: "Sample · Persistence", petType: "CAT", style: "melting-clocks", featured: false },
+  { title: "Sample · The Duke", petType: "DOG", style: "royal-surreal", featured: false },
+  { title: "Sample · Tidal", petType: "CAT", style: "underwater", featured: false },
+  { title: "Sample · Petal crown", petType: "DOG", style: "floral-fantasy", featured: false },
+];
+
+async function seedGallery() {
+  if ((await db.galleryItem.count()) > 0) {
+    console.log("✓ gallery (already has items, skipped)");
+    return;
+  }
+  const styles = await db.style.findMany({ select: { id: true, slug: true } });
+  const bySlug = new Map(styles.map((s) => [s.slug, s.id]));
+  for (const [i, g] of SAMPLE_GALLERY.entries()) {
+    const seed = `${g.style}:${g.petType.toLowerCase()}:${i}`;
+    await db.galleryItem.create({
+      data: {
+        title: g.title,
+        petType: g.petType,
+        styleId: bySlug.get(g.style),
+        imageKey: `placeholder:${seed}`,
+        beforeImageKey: `placeholder:${seed}`,
+        featured: g.featured,
+        published: true,
+        sortOrder: i,
+      },
+    });
+  }
+  console.log(`✓ ${SAMPLE_GALLERY.length} sample gallery items`);
+}
+
 async function main() {
   await seedAdmin();
   await seedStyles();
   await seedProducts();
+  await seedGallery();
 }
 
 main()

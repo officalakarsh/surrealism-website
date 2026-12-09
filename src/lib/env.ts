@@ -43,8 +43,14 @@ export const serverEnvSchema = z.object({
   PRODIGI_WEBHOOK_SECRET: optional,
 
   REPLICATE_API_TOKEN: optional,
+  /** Image-to-image model used to create drafts from the pet photo. */
+  REPLICATE_GENERATION_MODEL: z.string().default("black-forest-labs/flux-kontext-pro"),
+  /** Upscaler used before the final resize to 300 DPI. */
+  REPLICATE_UPSCALE_MODEL: z.string().default("recraft-ai/recraft-crisp-upscale"),
   FAL_KEY: optional,
   OPENAI_API_KEY: optional,
+
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: optional,
 
   SENTRY_DSN: optional,
 });
