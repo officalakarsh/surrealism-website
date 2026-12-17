@@ -148,3 +148,9 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
+
+/* Show the <Price> amount for the visitor's currency (set by the boot script). */
+html:not([data-currency="INR"]) [data-price="INR"],
+html[data-currency="INR"] [data-price="USD"] {
+  display: none;
+}

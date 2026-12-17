@@ -125,3 +125,20 @@ src/
 - Seeded products use `PLACEHOLDER-*` SKUs and made-up costs. Phase 5
   replaces them with real Prodigi sandbox SKUs and quotes.
 - Paid revision fee (`$15`) and creation time (2-4 days) in `businessRules`.
+
+## Payments, currencies and the mobile app
+
+- **Payment methods.** Stripe Checkout shows every method enabled in the Stripe
+  Dashboard (Settings → Payment methods). Turn on Apple Pay and Google Pay
+  there; no code or domain verification is needed because Stripe hosts the page.
+- **Currencies (USD + INR).** `src/proxy.ts` reads the visitor's country from the
+  host's geo header (Vercel `x-vercel-ip-country`), so India sees ₹ and everyone
+  else $. There is no manual switch. At checkout the currency follows the
+  shipping country. INR prices are USD prices × `INR_PER_USD` (in `.env`),
+  rounded up to end in 99; each order stores the rate it used. Locally, add
+  `?country=IN` to any URL to see the Indian prices.
+- **Mobile app (PWA).** `src/app/manifest.ts`, icons in `public/icons` (regenerate
+  with `node scripts/generate-icons.mjs`), service worker `public/sw.js`
+  (production only) with an offline page. Customers install it from
+  `/app` (Android: Install button; iPhone: Share → Add to Home Screen).
+  Installing needs HTTPS, so test it on the deployed site.

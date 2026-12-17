@@ -49,6 +49,9 @@ async function DevCheckout({ params, searchParams }: PageProps<"/checkout/dev/[p
           <input type="hidden" name="paymentId" value={payment.id} />
           <input type="hidden" name="sig" value={sig} />
           <Button type="submit" size="lg">Simulate successful payment</Button>
+          <p className="mt-3 text-xs text-cream-400">
+            With real Stripe keys, this page is Stripe Checkout: card, Apple Pay and Google Pay.
+          </p>
         </form>
       ) : (
         <p>This payment is already {payment.status.toLowerCase()}.</p>

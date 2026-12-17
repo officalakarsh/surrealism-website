@@ -67,12 +67,19 @@ export function calculatePrice(input: PriceInput): PriceBreakdown {
   };
 }
 
-/** Profit on an order: what the customer paid minus printer cost, shipping cost and tax. */
+/**
+ * Profit on an order, in the cost currency: what the customer paid (converted
+ * back with the order's exchange rate) minus printer cost, shipping cost and tax.
+ */
 export function orderMarginCents(order: {
   totalCents: number;
   productCostCents: number;
   shippingCostCents: number;
   taxCents: number;
+  /** Units of the order's currency per unit of the cost currency (default 1). */
+  exchangeRate?: number;
 }): number {
-  return order.totalCents - order.taxCents - order.productCostCents - order.shippingCostCents;
+  const rate = order.exchangeRate ?? 1;
+  const paidInCostCurrency = Math.round((order.totalCents - order.taxCents) / rate);
+  return paidInCostCurrency - order.productCostCents - order.shippingCostCents;
 }

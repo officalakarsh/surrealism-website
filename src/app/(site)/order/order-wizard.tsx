@@ -18,6 +18,9 @@ import {
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import { detailsStep, PET_TYPES, petStep, photosStep, productStep, styleStep } from "@/lib/order-schema";
+import { locatedCountry } from "@/components/currency/use-currency";
+import { PaymentBadges } from "@/components/payments/payment-badges";
+import { currencyForCountry, type Currency } from "@/lib/currency";
 import type { ProductOption, StyleSummary } from "@/server/catalog";
 import { easing } from "@/styles/tokens";
 import { getQuoteAction, placeOrderAction, type QuoteResult } from "./actions";
@@ -88,7 +91,10 @@ function collectErrors(result: { success: boolean; error?: { issues: { path: Pro
   return errors;
 }
 
-export function OrderWizard({ styles, products }: { styles: StyleSummary[]; products: ProductOption[] }) {
+/** A product with its selling price in every display currency (computed on the server). */
+export type PricedProduct = ProductOption & { prices: Record<Currency, number> };
+
+export function OrderWizard({ styles, products }: { styles: StyleSummary[]; products: PricedProduct[] }) {
   const params = useSearchParams();
   const reduce = useReducedMotion();
   const preselected = styles.find((s) => s.slug === params.get("style"))?.id ?? "";
@@ -110,6 +116,10 @@ export function OrderWizard({ styles, products }: { styles: StyleSummary[]; prod
         const parsed = JSON.parse(saved) as Draft;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage
         setDraft({ ...parsed, styleId: preselected || parsed.styleId, step: Math.min(parsed.step, 4) });
+      } else {
+        // New order: ship to the country the visitor is in, when we deliver there.
+        const country = locatedCountry();
+        if (country && country in shippingCountries) setDraft((d) => ({ ...d, shipCountryCode: country }));
       }
     } catch {
       /* ignore corrupt drafts */
@@ -143,12 +153,15 @@ export function OrderWizard({ styles, products }: { styles: StyleSummary[]; prod
   );
   const style = styles.find((s) => s.id === draft.styleId);
   const petSeed = draft.petType === "CAT" ? "cat" : "dog";
+  // Prices follow the shipping country (initially the visitor's own country).
+  const currency = currencyForCountry(draft.shipCountryCode);
 
   // --- live quote on the details step -----------------------------------------
   useEffect(() => {
     if (draft.step !== 4 || !product) return;
     const productId = product.id;
     startQuote(async () => {
+      // The server prices in the shipping country's currency (INR for India, else USD).
       const q = await getQuoteAction({ productId, countryCode: draft.shipCountryCode, couponCode: appliedCoupon || undefined });
       if (q.ok) setQuote(q);
       else setFormError(q.error);
@@ -349,7 +362,7 @@ export function OrderWizard({ styles, products }: { styles: StyleSummary[]; prod
                 {errors.productId && <p role="alert" className="text-sm text-danger">{errors.productId}</p>}
                 {product && (
                   <p className="text-cream-300">
-                    <span className="font-display text-4xl text-gold-300">{formatMoney(product.priceCents, product.currency)}</span>{" "}
+                    <span className="font-display text-4xl text-gold-300">{formatMoney(product.prices[currency], currency)}</span>{" "}
                     <span className="text-sm">+ shipping, calculated next</span>
                   </p>
                 )}
@@ -444,6 +457,7 @@ export function OrderWizard({ styles, products }: { styles: StyleSummary[]; prod
             </Button>
           )}
         </div>
+        {draft.step === 4 && <PaymentBadges className="items-end text-right [&_ul]:justify-end" />}
       </div>
 
       {/* Live preview and summary */}

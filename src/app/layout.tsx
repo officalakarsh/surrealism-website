@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { currencyBootScript } from "@/components/currency/price";
 import { GrainOverlay } from "@/components/effects/grain-overlay";
+import { ServiceWorkerRegistration } from "@/components/pwa/service-worker-registration";
 import { siteConfig } from "@/config/site";
 import { cormorant, inter } from "./fonts";
 import "./globals.css";
@@ -15,16 +17,34 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     type: "website",
   },
+  applicationName: siteConfig.name,
+  // iPhone / iPad home-screen app (Safari ignores most of the web manifest).
+  appleWebApp: {
+    capable: true,
+    title: siteConfig.name,
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#07060b",
   colorScheme: "dark",
+  // Draw under the iPhone notch in the installed app; padding uses safe-area insets.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${inter.variable} h-full antialiased`}>
+    // suppressHydrationWarning: the boot script sets data-currency before React hydrates.
+    <html
+      lang="en"
+      className={`${cormorant.variable} ${inter.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: currencyBootScript }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"
@@ -34,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         {children}
         <GrainOverlay />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

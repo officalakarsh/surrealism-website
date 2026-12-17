@@ -94,6 +94,10 @@ export async function startCheckout(paymentId: string): Promise<string> {
   }
 
   const metadata = { paymentId: payment.id, orderId: order.id, purpose: payment.purpose };
+  // No payment_method_types on purpose: Checkout then offers every method
+  // enabled in the Stripe Dashboard (Settings -> Payment methods), including
+  // Apple Pay and Google Pay, which Stripe shows automatically on supported
+  // devices. Stripe hosts the page, so no Apple Pay domain verification is needed.
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     line_items: lineItems,

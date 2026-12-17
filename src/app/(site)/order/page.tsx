@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/container";
+import { localPrices } from "@/lib/currency";
 import { getProducts, getStyles } from "@/server/catalog";
-import { OrderWizard } from "./order-wizard";
+import { getRates } from "@/server/currency";
+import { OrderWizard, type PricedProduct } from "./order-wizard";
 
 export const metadata: Metadata = {
   title: "Commission your pet",
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 };
 
 export default async function OrderPage() {
-  const [styles, products] = await Promise.all([getStyles(), getProducts()]);
+  const [styles, catalog] = await Promise.all([getStyles(), getProducts()]);
+  const rates = getRates();
+  const products: PricedProduct[] = catalog.map((p) => ({ ...p, prices: localPrices(p.priceCents, rates) }));
   return (
     <Container width="wide" className="pt-32 pb-24 sm:pt-36">
       <Suspense fallback={<p className="py-20 text-center text-cream-400">Preparing your studio…</p>}>

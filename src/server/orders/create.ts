@@ -76,6 +76,8 @@ export async function createOrderAndCheckout(raw: OrderInput): Promise<{ checkou
         galleryConsent: input.galleryConsent,
         productId: input.productId,
         currency: quote.currency,
+        costCurrency: quote.costCurrency,
+        exchangeRate: quote.exchangeRate,
         productCostCents: quote.productCostCents,
         creativeFeeCents: quote.creativeFeeCents,
         shippingCostCents: quote.shippingCostCents,

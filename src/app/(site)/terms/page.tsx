@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/site/page-header";
 import { LegalDraftNotice, Prose } from "@/components/site/prose";
 import { businessRules, siteConfig } from "@/config/site";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
+import { localPrices } from "@/lib/currency";
+import { getRates } from "@/server/currency";
 
 export const metadata: Metadata = { title: "Terms of service" };
 
@@ -27,7 +29,8 @@ export default function TermsPage() {
         <p>
           We send a watermarked preview before printing. Your order includes{" "}
           {businessRules.freeRevisions} free revisions; further revisions cost{" "}
-          {formatMoney(businessRules.paidRevisionFeeCents)} each. Approving the preview authorises
+          <Price amounts={localPrices(businessRules.paidRevisionFeeCents, getRates())} /> each (charged in your
+          order&apos;s currency). Approving the preview authorises
           printing, after which changes are no longer possible.
         </p>
         <h2>4. Ownership and use</h2>
@@ -37,8 +40,12 @@ export default function TermsPage() {
         </p>
         <h2>5. Prices and payment</h2>
         <p>
-          Prices are shown in {siteConfig.currency} and include the artwork and print. Shipping and
-          any applicable taxes are shown at checkout.
+          Prices are shown in US dollars, or in Indian rupees for visitors in India (detected from
+          your network location), and include the artwork and print. At checkout you pay in the
+          currency of the shipping country: rupees for delivery in India, US dollars elsewhere.
+          Rupee prices are converted from our dollar prices at a rate we set and update from time to
+          time; the price you see at checkout is the price you pay. Shipping and any applicable taxes are shown at
+          checkout. Payment is taken securely by Stripe by card, Apple Pay or Google Pay.
         </p>
         <h2>6. Returns</h2>
         <p>

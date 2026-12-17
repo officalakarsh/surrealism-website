@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PaymentBadges } from "@/components/payments/payment-badges";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { Container } from "@/components/ui/container";
 import { legalNav, mainNav, siteConfig } from "@/config/site";
 import { Logo } from "./logo";
@@ -15,6 +17,8 @@ export function SiteFooter() {
               {siteConfig.contactEmail}
             </a>
           </p>
+          <PaymentBadges className="mt-2" />
+          <InstallAppButton className="self-start" />
         </div>
         <nav aria-label="Explore" className="flex flex-col gap-3 text-sm">
           <p className="text-xs tracking-eyebrow text-gold-400 uppercase">Explore</p>
@@ -26,6 +30,9 @@ export function SiteFooter() {
               {item.label}
             </Link>
           ))}
+          <Link href="/app" className="text-cream-200 hover:text-gold-300">
+            Get the app
+          </Link>
         </nav>
         <nav aria-label="Help" className="flex flex-col gap-3 text-sm">
           <p className="text-xs tracking-eyebrow text-gold-400 uppercase">Help</p>
@@ -38,7 +45,7 @@ export function SiteFooter() {
       </Container>
       <Container
         width="wide"
-        className="flex flex-col gap-2 border-t border-ink-700 py-6 text-xs text-cream-400 sm:flex-row sm:justify-between"
+        className="flex flex-col gap-2 border-t border-ink-700 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-xs text-cream-400 sm:flex-row sm:justify-between"
       >
         <p>© {siteConfig.name}. Every portrait is one of a kind.</p>
         <p>Printed and framed on demand. Ships worldwide.</p>

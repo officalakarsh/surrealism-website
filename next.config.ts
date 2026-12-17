@@ -48,6 +48,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Service worker for the installed app: always fetch the latest copy.
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+      {
         // Magic-link order pages carry a secret in the URL: never leak it via Referer.
         source: "/orders/:path*",
         headers: [

@@ -7,8 +7,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Frame } from "@/components/ui/frame";
 import { businessRules, frameColorLabels, productTypeLabels, siteConfig } from "@/config/site";
-import { formatMoney } from "@/lib/money";
+import { Price } from "@/components/currency/price";
+import { PaymentBadges } from "@/components/payments/payment-badges";
+import { localPrices } from "@/lib/currency";
 import { getProducts, type ProductOption } from "@/server/catalog";
+import { getRates } from "@/server/currency";
 
 export const metadata: Metadata = {
   title: "Pricing, frames & sizes",
@@ -39,6 +42,7 @@ export default async function PricingPage() {
   );
   const largest = Math.max(...allSizes.map((s) => s.heightMm), 1);
   const { creationDays, shippingDays } = businessRules;
+  const rates = getRates();
 
   return (
     <>
@@ -124,7 +128,7 @@ export default async function PricingPage() {
                       </td>
                     )}
                     <td className="py-4 text-right font-display text-2xl text-gold-300">
-                      {formatMoney(row.priceCents, row.currency)}
+                      <Price amounts={localPrices(row.priceCents, rates)} />
                     </td>
                   </tr>
                 ))}
@@ -132,6 +136,7 @@ export default async function PricingPage() {
             </table>
           </Reveal>
         ))}
+        <PaymentBadges className="lg:col-span-2" />
       </Container>
 
       {/* Frame colours */}

@@ -57,6 +57,13 @@ export const serverEnvSchema = z.object({
 
   NEXT_PUBLIC_GA_MEASUREMENT_ID: optional,
 
+  /**
+   * Exchange rate for the INR price list: rupees per US dollar. Prices are
+   * converted with it and rounded up to end in 99 (see src/lib/currency.ts).
+   * Update it when rates move; static pages pick it up on the next deploy.
+   */
+  INR_PER_USD: z.coerce.number().positive().max(1000).default(85),
+
   SENTRY_DSN: optional,
 });
 

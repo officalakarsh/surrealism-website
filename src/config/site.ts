@@ -92,6 +92,7 @@ export const shippingCountries: Record<string, string> = {
   FI: "Finland",
   AT: "Austria",
   CH: "Switzerland",
+  IN: "India",
 };
 
 export const petTypeLabels = {

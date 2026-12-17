@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/container";
 import { Frame } from "@/components/ui/frame";
 import { businessRules, petTypeLabels } from "@/config/site";
 import { cn } from "@/lib/cn";
+import { priceForOrder } from "@/lib/currency";
 import { estimateDelivery, formatEstimate } from "@/lib/estimate";
 import { formatMoney } from "@/lib/money";
 import { freeRevisionsRemaining, PIPELINE, STATUS_LABELS } from "@/lib/order-status";
@@ -91,13 +92,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               <PreviewDecision
                 token={token}
                 freeRevisionsLeft={freeRevisionsRemaining(order.revisionCount)}
-                revisionFee={formatMoney(businessRules.paidRevisionFeeCents, order.currency)}
+                revisionFee={formatMoney(priceForOrder(businessRules.paidRevisionFeeCents, order), order.currency)}
               />
             )}
             {order.status === "PREVIEW_SENT" && pendingPaidRevision && (
               <div className="flex flex-col gap-3">
                 <p className="text-cream-300">Your paid revision request is waiting for payment.</p>
-                <PreviewDecision token={token} freeRevisionsLeft={0} revisionFee={formatMoney(businessRules.paidRevisionFeeCents, order.currency)} />
+                <PreviewDecision token={token} freeRevisionsLeft={0} revisionFee={formatMoney(priceForOrder(businessRules.paidRevisionFeeCents, order), order.currency)} />
               </div>
             )}
           </section>

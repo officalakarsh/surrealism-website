@@ -5,6 +5,7 @@
 import "server-only";
 import { businessRules } from "@/config/site";
 import { db } from "@/lib/db";
+import { priceForOrder } from "@/lib/currency";
 import { assertTransition, isPreApproval, nextRevisionIsFree } from "@/lib/order-status";
 import { startCheckout } from "@/server/payments";
 import { sha256 } from "@/server/security";
@@ -110,7 +111,7 @@ export async function requestRevision(token: string, notes: string): Promise<{ c
       data: {
         orderId: order.id,
         purpose: "REVISION_FEE",
-        amountCents: businessRules.paidRevisionFeeCents,
+        amountCents: priceForOrder(businessRules.paidRevisionFeeCents, order),
         currency: order.currency,
       },
     });

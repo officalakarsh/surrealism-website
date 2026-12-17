@@ -62,4 +62,17 @@ describe("orderMarginCents", () => {
       }),
     ).toBe(8700);
   });
+
+  it("converts a foreign-currency total back with the order's rate", () => {
+    // ₹10,200 paid at 85 INR/USD = $120; minus $55 + $11 costs = $54.
+    expect(
+      orderMarginCents({
+        totalCents: 1020000,
+        taxCents: 0,
+        productCostCents: 5500,
+        shippingCostCents: 1100,
+        exchangeRate: 85,
+      }),
+    ).toBe(5400);
+  });
 });

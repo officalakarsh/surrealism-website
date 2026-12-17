@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { InstallAppButton } from "@/components/pwa/install-app-button";
 import { ButtonLink } from "@/components/ui/button";
 import { mainNav } from "@/config/site";
 import { cn } from "@/lib/cn";
@@ -31,7 +32,8 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-[background-color,backdrop-filter,border-color] duration-500",
+        // pt: clear the iPhone notch / status bar in the installed app.
+        "fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)] transition-[background-color,backdrop-filter,border-color] duration-500",
         scrolled || open
           ? "border-b border-gold-400/10 bg-ink-950/75 backdrop-blur-xl"
           : "border-b border-transparent",
@@ -99,6 +101,9 @@ export function SiteHeader() {
         <ButtonLink href="/order" size="lg" className="mt-10 w-full" onClick={() => setOpen(false)}>
           Commission your pet
         </ButtonLink>
+        <div className="mt-8 flex justify-center">
+          <InstallAppButton onDone={() => setOpen(false)} />
+        </div>
       </div>
     </header>
   );

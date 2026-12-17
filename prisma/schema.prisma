@@ -288,9 +288,16 @@ model Order {
   galleryConsent Boolean @default(false)
 
   // --- Product and price snapshot (minor units) ---
+  // Customer-facing amounts (shippingPriceCents, discountCents, taxCents,
+  // totalCents) are in `currency`. Our costs (productCostCents,
+  // creativeFeeCents, shippingCostCents) are in `costCurrency`, the printer's.
   productId          String
   product            Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   currency           String  @default("USD")
+  costCurrency       String  @default("USD")
+  /// Units of `currency` per one unit of `costCurrency` when the order was
+  /// priced (1 when they match). Later charges (paid revisions) reuse it.
+  exchangeRate       Float   @default(1)
   productCostCents   Int
   creativeFeeCents   Int
   shippingCostCents  Int     @default(0)
