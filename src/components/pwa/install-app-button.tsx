@@ -1,27 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { promptInstall, useInstallState } from "./use-install";
 
+interface InstallAppButtonProps {
+  className?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Where the instructions are when the browser has no install dialog (iPhone, Firefox...). */
+  instructionsHref?: string;
+  /** Show a small note instead of nothing when already running as the installed app. */
+  showInstalled?: boolean;
+  onDone?: () => void;
+}
+
 /**
  * "Get the app": opens the install dialog where the browser supports it,
- * otherwise links to the instructions on /app. Hidden inside the installed app.
+ * otherwise links to the install steps. Hidden inside the installed app.
  */
-export function InstallAppButton({ className, onDone }: { className?: string; onDone?: () => void }) {
+export function InstallAppButton({
+  className,
+  variant = "secondary",
+  size = "md",
+  instructionsHref,
+  showInstalled,
+  onDone,
+}: InstallAppButtonProps) {
   const state = useInstallState();
-  const style = cn(
-    "inline-flex items-center gap-2 rounded-pill border-hairline px-4 py-2 text-sm text-cream-50 transition-colors hover:border-gold-400",
-    className,
-  );
+  const style = buttonClasses(variant, size, className);
   const icon = (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 text-gold-400" aria-hidden>
+    <svg viewBox="0 0 24 24" className={cn("h-4 w-4", variant === "primary" ? "text-ink-950" : "text-gold-400")} aria-hidden>
       <rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <path d="M12 7v7m0 0-3-3m3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 
-  if (state === "installed" || state === "unknown") return null;
+  if (state === "unknown") return null;
+  if (state === "installed") {
+    return showInstalled ? (
+      <p className="text-sm text-gold-300">✓ You&apos;re using the {variant === "primary" ? "app" : "installed app"}.</p>
+    ) : null;
+  }
   if (state === "prompt") {
     return (
       <button type="button" className={style} onClick={() => void promptInstall().then(() => onDone?.())}>
@@ -29,8 +50,9 @@ export function InstallAppButton({ className, onDone }: { className?: string; on
       </button>
     );
   }
+  const href = instructionsHref ?? (state === "ios" ? "/app#iphone" : "/app#android");
   return (
-    <Link href={state === "ios" ? "/app#iphone" : "/app"} className={style} onClick={onDone}>
+    <Link href={href} className={style} onClick={onDone}>
       {icon} Get the app
     </Link>
   );
