@@ -1,8 +1,8 @@
 /**
  * Location-based currency. On every page request, read the visitor's country
- * from the hosting platform's geo header (Vercel: x-vercel-ip-country,
- * Cloudflare: cf-ipcountry; derived from their network, no permission prompt)
- * and store it in two cookies:
+ * from the hosting platform's geo header, derived from their network with no
+ * permission prompt (Vercel: x-vercel-ip-country; Netlify: x-country, or the
+ * base64 JSON x-nf-geo; Cloudflare: cf-ipcountry), and store it in two cookies:
  *
  *   country   e.g. "IN": pre-selects the shipping country in the order form
  *   currency  "INR" for India, otherwise "USD": which prices the site shows
@@ -25,12 +25,31 @@ function normalizeCountry(value: string | null | undefined): string | null {
   return v && /^[A-Z]{2}$/.test(v) && v !== "XX" ? v : null;
 }
 
+/** Netlify's x-nf-geo header: base64-encoded JSON with { country: { code } }. */
+function netlifyGeoCountry(header: string | null): string | null {
+  if (!header) return null;
+  try {
+    const geo = JSON.parse(atob(header)) as { country?: { code?: string } };
+    return geo.country?.code ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The visitor's country from whichever host the site runs on. */
+function headerCountry(headers: Headers): string | null {
+  return (
+    normalizeCountry(headers.get("x-vercel-ip-country")) ??
+    normalizeCountry(headers.get("x-country")) ??
+    normalizeCountry(netlifyGeoCountry(headers.get("x-nf-geo"))) ??
+    normalizeCountry(headers.get("cf-ipcountry"))
+  );
+}
+
 export function proxy(request: NextRequest) {
   const devOverride =
     process.env.NODE_ENV !== "production" ? normalizeCountry(request.nextUrl.searchParams.get("country")) : null;
-  const country =
-    devOverride ??
-    normalizeCountry(request.headers.get("x-vercel-ip-country") ?? request.headers.get("cf-ipcountry"));
+  const country = devOverride ?? headerCountry(request.headers);
 
   const response = NextResponse.next();
   const set = (name: string, value: string) => {

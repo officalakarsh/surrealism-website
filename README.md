@@ -142,3 +142,34 @@ src/
   (production only) with an offline page. Customers install it from
   `/app` (Android: Install button; iPhone: Share → Add to Home Screen).
   Installing needs HTTPS, so test it on the deployed site.
+
+## Deploying to Netlify
+
+The build reads the catalog from the database, so the database must exist
+**before** the first deploy. `netlify.toml` runs migrations and the (re-runnable)
+seed on every deploy, then builds.
+
+1. **Database (Supabase).** Create a project at supabase.com → Connect. Copy:
+   - `DATABASE_URL`: the **Transaction pooler** string (port 6543), add
+     `?pgbouncer=true`.
+   - `DIRECT_URL`: the **Session pooler** string (port 5432). Don't use the
+     "Direct connection" string: it is IPv6-only and Netlify's build can't reach it.
+2. **Netlify → Site configuration → Environment variables.** Add at least:
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | from step 1 |
+   | `DIRECT_URL` | from step 1 |
+   | `AUTH_SECRET` | a long random string (`npx auth secret` prints one) |
+   | `NEXT_PUBLIC_SITE_URL` | your site address, e.g. `https://your-site.netlify.app` |
+   | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | your admin login (12+ characters) |
+   | `INR_PER_USD` | e.g. `85` |
+
+   With only these, the site and gallery work. Ordering also needs
+   `R2_*` (photo storage), `STRIPE_*` (payment), `RESEND_API_KEY` + `EMAIL_FROM`
+   (emails) and `PRODIGI_API_KEY` (printing), as listed in `.env.example`.
+   The local stand-ins (disk storage, test checkout, emails to files, mock
+   printer) only run in development.
+3. **Deploy** (Deploys → Trigger deploy → Clear cache and deploy site).
+
+The visitor's country comes from Netlify's `x-country` header, so India sees ₹.
