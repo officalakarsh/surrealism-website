@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/container";
 import { Frame } from "@/components/ui/frame";
 import { businessRules, petTypeLabels } from "@/config/site";
 import { cn } from "@/lib/cn";
+import { hasDatabase } from "@/lib/env";
 import { priceForOrder } from "@/lib/currency";
 import { estimateDelivery, formatEstimate } from "@/lib/estimate";
 import { formatMoney } from "@/lib/money";
@@ -36,6 +37,7 @@ const STATUS_COPY: Record<string, string> = {
 export default async function OrderPage({ params, searchParams }: PageProps<"/orders/[token]">) {
   const { token } = await params;
   const justPaid = (await searchParams).paid === "1";
+  if (!hasDatabase()) notFound(); // showcase mode: no orders exist yet
   const order = await findOrderByToken(token);
   if (!order) notFound();
 

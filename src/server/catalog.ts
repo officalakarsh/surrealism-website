@@ -4,12 +4,18 @@
  * Each function uses "use cache" with a tag, so the admin can refresh exactly
  * what changed (see CACHE_TAGS and revalidateCatalog).
  * Results are plain serialisable objects that are safe to pass to client components.
+ *
+ * Showcase mode: without DATABASE_URL, the built-in launch catalog
+ * (src/config/catalog-data.ts) is served instead, so the storefront can be
+ * deployed before the database exists.
  */
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { PetType, ProductType } from "@/generated/prisma/enums";
+import { PRODUCTS, SAMPLE_GALLERY, STYLES } from "@/config/catalog-data";
 import { itemPrice } from "@/lib/pricing";
 import { db } from "@/lib/db";
+import { hasDatabase } from "@/lib/env";
 import { publicUrl } from "@/server/storage";
 
 export const CACHE_TAGS = {
@@ -46,6 +52,16 @@ export async function getStyles(): Promise<StyleSummary[]> {
   "use cache";
   cacheTag(CACHE_TAGS.styles);
   cacheLife("hours");
+  if (!hasDatabase()) {
+    return STYLES.map((st) => ({
+      id: `demo-style-${st.slug}`,
+      slug: st.slug,
+      name: st.name,
+      tagline: st.tagline,
+      description: st.description,
+      cover: imageRef(null, `${st.slug}:cover`),
+    }));
+  }
   const styles = await db.style.findMany({
     where: { active: true },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -82,6 +98,21 @@ export async function getProducts(): Promise<ProductOption[]> {
   "use cache";
   cacheTag(CACHE_TAGS.products);
   cacheLife("hours");
+  if (!hasDatabase()) {
+    return [...PRODUCTS]
+      .sort((a, b) => a.type.localeCompare(b.type) || a.widthMm - b.widthMm)
+      .map((p) => ({
+        id: `demo-${p.providerSku}-${p.frameColor ?? "none"}`,
+        type: p.type,
+        sizeLabel: p.sizeLabel,
+        widthMm: p.widthMm,
+        heightMm: p.heightMm,
+        frameColor: p.frameColor,
+        priceCents: itemPrice(p.costCents, p.creativeFeeCents),
+        currency: "USD",
+        productionDays: 3,
+      }));
+  }
   const products = await db.product.findMany({
     where: { active: true },
     orderBy: [{ type: "asc" }, { widthMm: "asc" }, { sortOrder: "asc" }],
@@ -115,6 +146,23 @@ export async function getGallery(): Promise<GalleryEntry[]> {
   "use cache";
   cacheTag(CACHE_TAGS.gallery);
   cacheLife("hours");
+  if (!hasDatabase()) {
+    const names = new Map<string, string>(STYLES.map((st) => [st.slug, st.name]));
+    return SAMPLE_GALLERY.map((g, i) => {
+      const seed = `${g.style}:${g.petType.toLowerCase()}:${i}`;
+      return {
+        id: `demo-gallery-${i}`,
+        title: g.title,
+        petType: g.petType,
+        petName: null,
+        styleSlug: g.style,
+        styleName: names.get(g.style) ?? null,
+        image: imageRef(`placeholder:${seed}`, seed),
+        before: imageRef(`placeholder:${seed}`, seed),
+        featured: g.featured,
+      };
+    });
+  }
   const items = await db.galleryItem.findMany({
     where: { published: true },
     include: { style: { select: { slug: true, name: true } } },
@@ -147,6 +195,7 @@ export async function getPublishedReviews(limit = 6): Promise<PublicReview[]> {
   "use cache";
   cacheTag(CACHE_TAGS.reviews);
   cacheLife("hours");
+  if (!hasDatabase()) return []; // never show made-up reviews
   const reviews = await db.review.findMany({
     where: { published: true },
     include: { order: { select: { petName: true, style: { select: { name: true } } } } },

@@ -145,9 +145,11 @@ src/
 
 ## Deploying to Netlify
 
-The build reads the catalog from the database, so the database must exist
-**before** the first deploy. `netlify.toml` runs migrations and the (re-runnable)
-seed on every deploy, then builds.
+**No settings needed to go live:** without `DATABASE_URL` the site deploys in
+*showcase mode*: the built-in catalog (`src/config/catalog-data.ts`) is shown
+and ordering displays "Opening very soon". Add the database to switch ordering
+on; `scripts/netlify-build.sh` then runs the migrations and the (re-runnable)
+seed on every deploy before building.
 
 1. **Database (Supabase).** Create a project at supabase.com → Connect. Copy:
    - `DATABASE_URL`: the **Transaction pooler** string (port 6543), add

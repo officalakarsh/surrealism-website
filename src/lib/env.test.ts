@@ -10,8 +10,9 @@ describe("parseServerEnv", () => {
     expect(env.PRODIGI_ENV).toBe("sandbox");
   });
 
-  it("fails with a readable message when DATABASE_URL is missing or invalid", () => {
-    expect(() => parseServerEnv({})).toThrow(/DATABASE_URL/);
+  it("allows a missing DATABASE_URL (showcase mode) but rejects an invalid one", () => {
+    expect(parseServerEnv({}).DATABASE_URL).toBeUndefined();
+    expect(parseServerEnv({ DATABASE_URL: "" }).DATABASE_URL).toBeUndefined();
     expect(() => parseServerEnv({ DATABASE_URL: "mysql://x" })).toThrow(/postgres/);
   });
 

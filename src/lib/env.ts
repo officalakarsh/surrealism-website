@@ -22,9 +22,15 @@ const optional = z
 export const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
-  DATABASE_URL: z
-    .string()
-    .regex(/^postgres(ql)?:\/\//, "DATABASE_URL must be a postgres:// connection string"),
+  /**
+   * Optional so the storefront can be deployed as a showcase before the
+   * database exists (it then serves src/config/catalog-data.ts and ordering
+   * is switched off). See hasDatabase().
+   */
+  DATABASE_URL: optional.refine(
+    (v) => v === undefined || /^postgres(ql)?:\/\//.test(v),
+    "DATABASE_URL must be a postgres:// connection string",
+  ),
   DIRECT_URL: optional,
 
   AUTH_SECRET: optional,
@@ -82,6 +88,11 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 }
 
 let cached: ServerEnv | undefined;
+
+/** True when a database is configured (ordering, tracking and admin need one). */
+export function hasDatabase(): boolean {
+  return Boolean(serverEnv().DATABASE_URL);
+}
 
 /** Validated server environment, parsed once on first use. */
 export function serverEnv(): ServerEnv {

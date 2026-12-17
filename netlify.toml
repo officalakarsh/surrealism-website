@@ -1,16 +1,8 @@
 # Netlify build settings (Next.js runtime: @netlify/plugin-nextjs, added automatically).
-#
-# Each deploy first brings the database up to date, then builds:
-#   1. prisma migrate deploy  - apply new migrations (uses DIRECT_URL)
-#   2. prisma db seed         - safe to re-run: creates the styles, products and
-#                               sample gallery only if missing, and (re)sets the
-#                               owner login from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
-#   3. next build             - pages read the catalog from the database
-#
-# Set the environment variables in Netlify: Site configuration ->
-# Environment variables (see .env.example and README "Deploying to Netlify").
+# The build script migrates and seeds the database when DATABASE_URL is set,
+# otherwise it builds the showcase (see scripts/netlify-build.sh and README).
 [build]
-  command = "npx prisma migrate deploy && npx prisma db seed && npm run build"
+  command = "bash scripts/netlify-build.sh"
   publish = ".next"
 
 [build.environment]
