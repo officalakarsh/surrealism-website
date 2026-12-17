@@ -8,10 +8,15 @@
  */
 import { z } from "zod";
 
+/** Values copied from .env.example, e.g. "sk_test_..." or "<password>", count as unset. */
+export function isPlaceholder(v: string): boolean {
+  return v === "" || v.endsWith("...") || /<[^>]+>/.test(v);
+}
+
 const optional = z
   .string()
   .trim()
-  .transform((v) => (v === "" ? undefined : v))
+  .transform((v) => (isPlaceholder(v) ? undefined : v))
   .optional();
 
 export const serverEnvSchema = z.object({

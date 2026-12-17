@@ -224,11 +224,11 @@ export function orderLinkEmail(d: { orderNumber: string; orderUrl: string }): Re
   const subject = `Your link to order ${d.orderNumber}`;
   const html = layout(
     "Here's your order link",
-    p(`You asked for a new link to order ${esc(d.orderNumber)}. Any older links no longer work.`) +
+    p(`Here is the private link to order ${esc(d.orderNumber)} that you asked for.`) +
       `<p style="margin:28px 0;">${button(d.orderUrl, "Open your order")}</p>` +
       small("If you didn't request this, you can ignore this email."),
   );
-  const text = `${subject}\n\nOlder links no longer work.\n${d.orderUrl}\n\nIf you didn't request this, ignore this email.`;
+  const text = `${subject}\n\n${d.orderUrl}\n\nIf you didn't request this, ignore this email.`;
   return { subject, html, text };
 }
 

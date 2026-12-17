@@ -276,6 +276,10 @@ export function extensionFor(mimeType: string): string {
     "image/png": "png",
     "image/webp": "webp",
     "image/tiff": "tif",
+    "image/heic": "heic",
+    "image/heif": "heif",
+    "image/avif": "avif",
+    "image/gif": "gif",
   };
   return map[mimeType] ?? "bin";
 }

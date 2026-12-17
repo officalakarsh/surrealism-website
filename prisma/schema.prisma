@@ -271,6 +271,9 @@ model Order {
 
   /// SHA-256 hash of the magic-link token. The raw token is only in the email.
   accessTokenHash String @unique
+  /// The same token encrypted (AES-256-GCM, key from AUTH_SECRET), so later emails
+  /// (preview ready, shipped) can include the customer's link.
+  accessTokenEnc  String
 
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)

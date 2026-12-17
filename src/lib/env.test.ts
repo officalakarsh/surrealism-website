@@ -15,6 +15,12 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv({ DATABASE_URL: "mysql://x" })).toThrow(/postgres/);
   });
 
+  it("treats .env.example placeholder values as unset", () => {
+    const env = parseServerEnv({ ...base, STRIPE_SECRET_KEY: "sk_test_...", R2_ACCOUNT_ID: "<account-id>" });
+    expect(env.STRIPE_SECRET_KEY).toBeUndefined();
+    expect(env.R2_ACCOUNT_ID).toBeUndefined();
+  });
+
   it("treats empty strings as unset", () => {
     expect(parseServerEnv({ ...base, STRIPE_SECRET_KEY: "" }).STRIPE_SECRET_KEY).toBeUndefined();
   });

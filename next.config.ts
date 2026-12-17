@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
     // Public images served by the local-dev media route.
-    localPatterns: [{ pathname: "/api/media/public/**" }],
+    localPatterns: [{ pathname: "/api/media/public/**" }, { pathname: "/samples/**" }],
     remotePatterns: publicMediaHost
       ? [
           {

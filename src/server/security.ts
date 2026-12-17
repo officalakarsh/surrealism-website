@@ -3,7 +3,14 @@
  * Node runtime only.
  */
 import "server-only";
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import { serverEnv } from "@/lib/env";
 
 /** URL-safe random token (default 32 bytes = 256 bits). */
@@ -47,4 +54,29 @@ export function generateOrderNumber(prefix: string): string {
   let code = "";
   for (const b of bytes) code += ORDER_ALPHABET[b % ORDER_ALPHABET.length];
   return `${prefix}-${code}`;
+}
+
+// ---------------------------------------------------------------------------
+// Reversible encryption (AES-256-GCM) for values we must read back later,
+// such as the order magic-link token. The key is derived from AUTH_SECRET.
+// ---------------------------------------------------------------------------
+
+function encryptionKey(): Buffer {
+  return createHash("sha256").update(`${signingSecret()}:encryption:v1`).digest();
+}
+
+/** Encrypt to "iv.tag.ciphertext" (base64url parts). */
+export function encrypt(plain: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map((b) => b.toString("base64url")).join(".");
+}
+
+export function decrypt(payload: string): string {
+  const [iv, tag, data] = payload.split(".").map((p) => Buffer.from(p, "base64url"));
+  if (!iv || !tag || !data) throw new Error("Malformed encrypted value");
+  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
 }

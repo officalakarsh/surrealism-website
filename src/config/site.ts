@@ -59,10 +59,14 @@ export const businessRules = {
   uploads: {
     minPhotos: 1,
     maxPhotos: 5,
-    maxBytes: 20 * 1024 * 1024,
-    /** Shortest side, in pixels, so the face has enough detail. */
-    minShortSidePx: 800,
-    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    /** Generous cap so phone photos straight from the camera always fit. */
+    maxBytes: 50 * 1024 * 1024,
+    /**
+     * Any common photo format, including iPhone HEIC/HEIF. There is deliberately
+     * no minimum resolution: every photo is accepted and the artist follows up
+     * personally if a photo is too blurry to work from.
+     */
+    acceptedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif", "image/gif"],
   },
   /** Minimum DPI for a final print file at the ordered size. */
   printDpi: 300,

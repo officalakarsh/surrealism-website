@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { mainNav } from "@/config/site";
 import { cn } from "@/lib/cn";
@@ -10,7 +10,6 @@ import { Logo } from "./logo";
 
 /** Sticky header: transparent over the hero, glassy once the page scrolls. */
 export function SiteHeader() {
-  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -41,18 +40,10 @@ export function SiteHeader() {
       <div className="mx-auto flex h-18 max-w-[90rem] items-center justify-between gap-6 px-5 sm:px-8">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-          {mainNav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "text-sm tracking-wide transition-colors hover:text-gold-300",
-                pathname.startsWith(item.href) ? "text-gold-300" : "text-cream-200",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {/* usePathname is request data on dynamic routes, so it needs a Suspense boundary. */}
+          <Suspense fallback={<NavLinks pathname="" />}>
+            <ActiveNavLinks />
+          </Suspense>
         </nav>
         <div className="flex items-center gap-3">
           <ButtonLink href="/order" size="sm" className="hidden sm:inline-flex">
@@ -111,4 +102,24 @@ export function SiteHeader() {
       </div>
     </header>
   );
+}
+
+function ActiveNavLinks() {
+  return <NavLinks pathname={usePathname()} />;
+}
+
+function NavLinks({ pathname }: { pathname: string }) {
+  return mainNav.map((item) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+      className={cn(
+        "text-sm tracking-wide transition-colors hover:text-gold-300",
+        pathname.startsWith(item.href) ? "text-gold-300" : "text-cream-200",
+      )}
+    >
+      {item.label}
+    </Link>
+  ));
 }
